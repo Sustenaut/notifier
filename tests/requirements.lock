@@ -384,8 +384,6 @@ hypothesis==6.170.5 \
 iniconfig==2.3.1 \
     --hash=sha256:67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960 \
     --hash=sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7
-integrations @ https://github.com/Sustenaut/integrations/releases/download/v0.19.0/integrations-0.19.0-py3-none-any.whl#sha256=a5d86915a9a1ac43dc3f72ea793c6231e6a4aab21371ab48533ee2b08576b0f0 \
-    --hash=sha256:a5d86915a9a1ac43dc3f72ea793c6231e6a4aab21371ab48533ee2b08576b0f0
 Mako==1.4.3 \
     --hash=sha256:723296007c870bfd6b3f0c3230dba7198096e5269297ebf5e4eff9e7ffa39d4f \
     --hash=sha256:cd6537fe88d5fec315c55c2f8529bc4ce7a9a352ad7db3eeaa6a66e2dd4ec37a
@@ -541,8 +539,8 @@ MarkupSafe==3.0.4 \
     --hash=sha256:fa95848c929b6a75f6848d3c9793e59db365ee436776e57db835cdbfa79ba977 \
     --hash=sha256:fd9f8797427910198f95bced71ddfed61130d7e349213bfb8466c9c99e2c46a8 \
     --hash=sha256:fdb4ca07ab75ffadab4a8b135ad59cdbb3156b99310f3d565370da74a15d6bd3
-observability @ https://github.com/Sustenaut/observability/releases/download/v0.6.0/observability-0.6.0-py3-none-any.whl \
-    --hash=sha256:59592806c4e198ddde0b45ae9cafe03c6b96f0a9bcfcb6c6b35b4f97505f2005
+observability @ https://github.com/Sustenaut/observability/releases/download/v0.7.0/observability-0.7.0-py3-none-any.whl \
+    --hash=sha256:5410e4da4b5299a17ff03c474e190a1588b00b88908ecca6835be54254852e26
 packaging==26.4 \
     --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
     --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
@@ -555,10 +553,12 @@ parse_type==0.6.6 \
 pluggy==1.7.0 \
     --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec \
     --hash=sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8
-pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.11.0/pubdeploy-0.11.0-py3-none-any.whl \
-    --hash=sha256:a97329dd27f976184b435331140e141746ec1f561f7d78a93578106be0d4f3b4
-pubrules==0.52.1 \
-    --hash=sha256:8279b6a3dbeac75b7df73bb86591a4f48ce4e1ea930d6feaa0996002796204a4
+pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.13.0/pubdeploy-0.13.0-py3-none-any.whl \
+    --hash=sha256:ccc392905032f2ed68d7771a9a26001c4db344f4bc6704f4b5362233f989509a
+pubint @ https://github.com/Sustenaut/integrations/releases/download/v0.20.0/pubint-0.20.0-py3-none-any.whl#sha256=1a637bd57bcfc54c01b974d45eb78939112b709b725cb93e83b985e7e9f67d07 \
+    --hash=sha256:1a637bd57bcfc54c01b974d45eb78939112b709b725cb93e83b985e7e9f67d07
+pubrules==0.54.1 \
+    --hash=sha256:26b153fd8a891422786f3e2919387eb56717ec40d73081ceca9ccc313942c140
 pubsec @ https://github.com/Sustenaut/pubsec/releases/download/v0.6.0/pubsec-0.6.0-py3-none-any.whl \
     --hash=sha256:4fbc536063c635c7cf86543ee15da625bf9f6da3114502674d4983964ff245e6
 pubtestrules==0.4.0 \

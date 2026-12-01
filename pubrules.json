@@ -54,7 +54,7 @@
     "deploy": "deploy.yml"
   },
   "deploy": {
-    "providers": [{"distribution": "pubdeploy", "wheel": "https://github.com/Sustenaut/pubdeploy/releases/download/v0.11.0/pubdeploy-0.11.0-py3-none-any.whl", "sha256": "a97329dd27f976184b435331140e141746ec1f561f7d78a93578106be0d4f3b4"}, {"distribution": "pubsec", "wheel": "https://github.com/Sustenaut/pubsec/releases/download/v0.6.0/pubsec-0.6.0-py3-none-any.whl", "sha256": "4fbc536063c635c7cf86543ee15da625bf9f6da3114502674d4983964ff245e6"}],
+    "providers": [{"distribution": "pubdeploy", "wheel": "https://github.com/Sustenaut/pubdeploy/releases/download/v0.13.0/pubdeploy-0.13.0-py3-none-any.whl", "sha256": "ccc392905032f2ed68d7771a9a26001c4db344f4bc6704f4b5362233f989509a"}, {"distribution": "pubsec", "wheel": "https://github.com/Sustenaut/pubsec/releases/download/v0.6.0/pubsec-0.6.0-py3-none-any.whl", "sha256": "4fbc536063c635c7cf86543ee15da625bf9f6da3114502674d4983964ff245e6"}],
     "namespace": "notifier",
     "workflow": "deploy.yml",
     "gate": "DEPLOY_NOTIFIER",
