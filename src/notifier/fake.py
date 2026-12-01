@@ -78,9 +78,11 @@ def report(sinks: dict[str, Sink], repo: str, calls: int, now: datetime) -> int:
 
 def run(make_sink: Callable[[str], Sink], repo: str, senders: int, calls: int, minutes: int,
         clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-        sleep: Callable[[float], None] = time.sleep) -> list[str]:
+        sleep: Callable[[float], None] = time.sleep, beat: Callable[[Sink], None] = lambda sink: None) -> list[str]:
     """Every sender's report now, and again every two minutes until `minutes` have
-    passed (once, with no minutes). Returns a line for each cycle."""
+    passed (once, with no minutes). Returns a line for each cycle. After each, the steady
+    sender's sink is given to `beat`: only it is watched, so the load's made-up senders
+    leave no heartbeat."""
     sinks = {name: make_sink(name) for name in names(senders)}
     cycles = max(1, minutes * 60 // EVERY_SECONDS)
     lines = []
@@ -88,5 +90,7 @@ def run(make_sink: Callable[[str], Sink], repo: str, senders: int, calls: int, m
         if cycle:
             sleep(EVERY_SECONDS)
         written = report(sinks, repo, calls, clock())
+        if STEADY in sinks:
+            beat(sinks[STEADY])
         lines.append(f"reported {len(sinks)} sender{'s' if len(sinks) != 1 else ''}, {written} calls")
     return lines

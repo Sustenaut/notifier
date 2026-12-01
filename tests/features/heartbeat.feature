@@ -1,8 +1,8 @@
 Feature: Each run's heartbeat metric
 
   The CronJobs' processes run once and exit, so the integrations library's heartbeat
-  thread never runs in them: a run writes one point as it starts, with
-  CALL_LOG_METRIC_SECONDS set. Its labels are what release-state's SLA block names:
+  thread never runs in them: a run writes one point, after its posts and its report, so a
+  Google that hangs delays neither, with CALL_LOG_METRIC_SECONDS set. Its labels are what release-state's SLA block names:
   project notifier, sender notifier or e2e. Here Google, storage and Slack are one
   fake transport.
 
@@ -13,7 +13,7 @@ Feature: Each run's heartbeat metric
     And the environment sets "CALL_LOG_METRIC_CREDENTIAL_FILE" to "credential.json"
     And the environment sets "NOTIFIER_STORAGE_URL" to "https://storage.test"
 
-  Scenario: The steady fake sender beats once, then reports
+  Scenario: The steady fake sender reports, then beats once
     Given the environment sets "CALL_LOG_METRIC_SECONDS" to "120"
     When the command "fake-sender" is run
     Then it succeeds
@@ -21,7 +21,7 @@ Feature: Each run's heartbeat metric
       """
       [{"project": "notifier", "sender": "e2e", "instance": "e2e"}]
       """
-    And the last request is storage's
+    And the report went before the heartbeat
 
   Scenario: The load's made-up senders write no heartbeat, and ask Google for nothing
     Given the environment sets "CALL_LOG_METRIC_SECONDS" to "120"
@@ -29,7 +29,7 @@ Feature: Each run's heartbeat metric
     Then it succeeds
     And Google was asked nothing
 
-  Scenario: The notifier's run beats once, before it reads signals, which BigQuery refuses here
+  Scenario: The notifier's run beats once, after it read signals, which BigQuery refuses here, and its report
     Given the environment sets "CALL_LOG_METRIC_SECONDS" to "120"
     And the environment sets "NOTIFIER_GOOGLE_CREDENTIAL_FILE" to "credential.json"
     And the environment sets "NOTIFIER_SLACK_TOKEN" to "xoxb-test"
@@ -40,7 +40,8 @@ Feature: Each run's heartbeat metric
       """
       [{"project": "notifier", "sender": "notifier", "instance": "notifier"}]
       """
-    And the heartbeat went before BigQuery was asked
+    And the heartbeat went after BigQuery was asked
+    And the report went before the heartbeat
 
   Scenario: With the variable empty, as deploy.yml renders an unset one, nothing is written
     Given the environment sets "CALL_LOG_METRIC_SECONDS" to ""
@@ -60,7 +61,7 @@ Feature: Each run's heartbeat metric
     When the command "fake-sender" is run
     Then it succeeds
     And stderr mentions "the heartbeat of e2e didn't go"
-    And the last request is storage's
+    And storage was sent the report
 
     Examples:
       | status |

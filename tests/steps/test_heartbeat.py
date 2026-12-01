@@ -73,14 +73,21 @@ def google_unasked(services: Services) -> None:
     assert services.sent and not services.urls("googleapis.com"), services.sent
 
 
-@then("the last request is storage's")
-def last_is_storage(services: Services) -> None:
-    assert services.sent[-1].url.startswith("https://storage.test/"), services.sent[-1].url
+@then("storage was sent the report")
+def storage_sent(services: Services) -> None:
+    assert services.urls("https://storage.test/"), services.sent
 
 
-@then("the heartbeat went before BigQuery was asked")
-def before_bigquery(services: Services) -> None:
-    assert services.urls("monitoring.googleapis.com")[0] < services.urls("bigquery.googleapis.com")[0]
+@then("the report went before the heartbeat")
+def report_first(services: Services) -> None:
+    # Any request for the beat, its token's first: none may come before the report is stored.
+    beat = [n for n in services.urls("googleapis.com") if b"token-exchange" in (services.sent[n].body or b"")][-1]
+    assert services.urls("https://storage.test/")[-1] < beat, [r.url for r in services.sent]
+
+
+@then("the heartbeat went after BigQuery was asked")
+def after_bigquery(services: Services) -> None:
+    assert services.urls("bigquery.googleapis.com")[-1] < services.urls("monitoring.googleapis.com")[0]
 
 
 @when("I read the default of CALL_LOG_METRIC_SECONDS and what the code does without it")

@@ -26,6 +26,8 @@ jobs:
     with:
       image: ghcr.io/sustenaut/notifier
       deploys: k8s notifier DEPLOY_NOTIFIER
+      # Its CI is ci.yml, where k8s-deploy's default waits for a workflow named main.
+      require: ci ?integrations
       # It starts as its own user, has its dependencies, and refuses to run without
       # its settings.
       check: |

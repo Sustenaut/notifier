@@ -97,7 +97,8 @@ The pod reads storage with its projected service-account token,
 ## The heartbeat metric
 
 With `CALL_LOG_METRIC_SECONDS`, each run writes one point of the integrations library's
-heartbeat metric in Cloud Monitoring as it starts, labelled `project` `notifier` and
+heartbeat metric in Cloud Monitoring once its posts and its report have gone, so a Google
+that hangs delays neither, labelled `project` `notifier` and
 `sender` `notifier` (`notifier run`) or `e2e` (the steady fake sender). The load's fake
 senders write none. shared-infra's `sla-monitoring.tf` alerts when a sender hasn't written
 for its SLA tier's window. A run lasts seconds, so the CronJobs' schedule is the interval:
