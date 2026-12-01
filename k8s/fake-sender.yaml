@@ -2,7 +2,8 @@
 # buffer, as a healthy sender's. Observability expects it always on, so suspending this
 # CronJob makes sender_silent open for notifier/e2e, and resuming it ends the signal:
 # k8s/admin/e2e.sh does that. It needs no secret: only the pod's storage token, as app
-# (k8s:notifier/app), which may write calls-notifier.
+# (k8s:notifier/app), which may write calls-notifier, and its Google token, for its
+# heartbeat metric (heartbeat-credential.yaml) once CALL_LOG_METRIC_SECONDS is set.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -39,6 +40,13 @@ spec:
               env:
                 - name: NOTIFIER_STORAGE_URL
                   value: https://storage.sustenaut.eu
+                - name: CALL_LOG_METRIC_CREDENTIAL_FILE
+                  value: /etc/google-heartbeat/credential.json
+                - name: CALL_LOG_METRIC_SECONDS
+                  valueFrom:
+                    configMapKeyRef:
+                      name: notifier-settings
+                      key: CALL_LOG_METRIC_SECONDS
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
@@ -54,6 +62,12 @@ spec:
                 - name: storage-token
                   mountPath: /var/run/secrets/storage.sustenaut.eu
                   readOnly: true
+                - name: google-token
+                  mountPath: /var/run/secrets/google
+                  readOnly: true
+                - name: heartbeat-credential
+                  mountPath: /etc/google-heartbeat
+                  readOnly: true
           volumes:
             - name: storage-token
               projected:
@@ -62,3 +76,14 @@ spec:
                       audience: storage.sustenaut.eu
                       path: token
                       expirationSeconds: 600
+            # Only for the heartbeat metric: traded for sustenaut-heartbeat's token.
+            - name: google-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      audience: "//iam.googleapis.com/projects/948171295184/locations/global/workloadIdentityPools/services/providers/sustenaut-k3s"
+                      path: token
+                      expirationSeconds: 3600
+            - name: heartbeat-credential
+              configMap:
+                name: heartbeat-credential

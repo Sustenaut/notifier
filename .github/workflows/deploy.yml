@@ -4,7 +4,8 @@
 #
 # Where signals go is the repository variable NOTIFIER_ROUTES, which pubrules.json
 # declares and the owner's state repository keeps, so nothing here names a channel or
-# a consumer. It deploys only once DEPLOY_NOTIFIER is "on", which the deploy walk sets
+# a consumer. CALL_LOG_METRIC_SECONDS (both senders' heartbeat metric; unset or empty:
+# none) is another. It deploys only once DEPLOY_NOTIFIER is "on", which the deploy walk sets
 # once every need before it is ready.
 name: deploy
 
@@ -34,5 +35,6 @@ jobs:
       render: |
         var() { jq -r --arg name "$1" '.[$name] // ""' <<<"$VARS"; }
         kustomize edit add configmap notifier-settings \
-          --from-literal="NOTIFIER_ROUTES=$(var NOTIFIER_ROUTES)"
+          --from-literal="NOTIFIER_ROUTES=$(var NOTIFIER_ROUTES)" \
+          --from-literal="CALL_LOG_METRIC_SECONDS=$(var CALL_LOG_METRIC_SECONDS)"
     secrets: inherit

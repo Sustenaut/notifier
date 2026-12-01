@@ -88,19 +88,35 @@ NOTIFIER_ROUTES='{"default": "C0123"}' PYTHONPATH=src python3 -m notifier routes
 | `NOTIFIER_SLACK_TOKEN` | the Sustenaut bot's token |
 | `NOTIFIER_STORAGE_URL` | storage's address |
 | `NOTIFIER_SITE` | where signals' pages are (optional; `https://observability.sustenaut.eu`) |
+| `CALL_LOG_METRIC_SECONDS` | set, each run writes its sender's heartbeat metric once (below); unset or empty, none |
+| `CALL_LOG_METRIC_CREDENTIAL_FILE` | the Google credential's file for that metric: in the cluster `k8s/heartbeat-credential.yaml`'s, so it is written as `sustenaut-heartbeat` with no key |
 
 The pod reads storage with its projected service-account token,
 `/var/run/secrets/storage.sustenaut.eu/token`, as `k8s:notifier/app`.
+
+## The heartbeat metric
+
+With `CALL_LOG_METRIC_SECONDS`, each run writes one point of the integrations library's
+heartbeat metric in Cloud Monitoring as it starts, labelled `project` `notifier` and
+`sender` `notifier` (`notifier run`) or `e2e` (the steady fake sender). The load's fake
+senders write none. shared-infra's `sla-monitoring.tf` alerts when a sender hasn't written
+for its SLA tier's window. A run lasts seconds, so the CronJobs' schedule is the interval:
+the variable's number only has to be there, and at least 10. `pubfleet variables` sets it
+from the state's SLA block, the tightest of the two senders' (120). `pubrules.json`
+declares it with the default `null`: unset, no metric is written.
+
+A point that doesn't go is said in the run's log and changes nothing else. A setting that
+is wrong (not a number, or no readable credential file) stops the run with exit 2.
 
 ## Deploying
 
 `.github/workflows/deploy.yml` builds the image (`Dockerfile`, from the hash-locked
 `requirements.lock`) on each merge to main and applies `k8s/` with pubrules's
-`k8s-deploy.yml`, once `DEPLOY_NOTIFIER` is `on`. The routes become the ConfigMap
-`notifier-settings`.
+`k8s-deploy.yml`, once `DEPLOY_NOTIFIER` is `on`. The routes and
+`CALL_LOG_METRIC_SECONDS` become the ConfigMap `notifier-settings`.
 
-What it needs elsewhere: shared-infra's `notifier-reader` account and `calls_notifier`
-dataset (`infra/notifier.tf`, `infra/call_log.tf`), storage's `notifier` and
+What it needs elsewhere: shared-infra's `notifier-reader` and `sustenaut-heartbeat`
+accounts and `calls_notifier` dataset (`infra/notifier.tf`, `infra/call_log.tf`), storage's `notifier` and
 `calls-notifier` tenants, and its entries in other repositories' variables. pubrules.json's
 `deploy` block lists them with everything else it needs, and pubrules's deploy walk checks
 each and makes what it can. To take it live, or bring it back in step, from a checkout of
@@ -119,6 +135,7 @@ Every run can run again: what is ready is left alone. In order:
 |---|---|
 | the namespace `notifier` | the server's `sustenaut-app`, which makes it and its deploy identity |
 | `gcp.workload-identity` `app` | that the CronJob's ServiceAccount may act as `notifier-reader` (Terraform's, in shared-infra) through the `services` Workload Identity pool, so it reads BigQuery with no key; the grant is Terraform's (`infra/services-identity.tf`) and only proposed |
+| `gcp.workload-identity` `heartbeat` | that the same ServiceAccount may act as `sustenaut-heartbeat`, which writes both senders' heartbeat metric; the grant is shared-infra's too |
 | `bitwarden.secret` | `slack-bot-token`, the Sustenaut bot's, read from Bitwarden and put in the same Secret as `slack-token` |
 | the repository's secrets and deploy settings | from Bitwarden, as `pubsec app-secrets` sends them |
 | `DEPLOY_NOTIFIER` and the rollout | the gate on, once everything before it is ready, and `deploy.yml` run and waited for |
@@ -151,7 +168,7 @@ storage's `plane` tenant; it fails when a need is missing, drift or blocked.
 The notifier tests itself against the live services, with nothing taken down, through a
 fake sender: `notifier fake-sender` reports as a sender that exists only to be watched,
 through the same `StorageSink` every real sender writes with, into its own call log
-buffer, as `k8s:notifier/app`. So it needs no other grant, key or dataset.
+buffer, as `k8s:notifier/app`. So it needs no other key or dataset.
 
 - **The steady fake sender, `e2e`:** the CronJob `fake-sender` (`k8s/fake-sender.yaml`)
   reports as it every two minutes. Observability expects it always on

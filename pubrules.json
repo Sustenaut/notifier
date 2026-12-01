@@ -43,9 +43,14 @@
     }
   ],
   "variables": {
+    "version": 2,
     "names": [
-      "NOTIFIER_ROUTES"
+      "NOTIFIER_ROUTES",
+      "CALL_LOG_METRIC_SECONDS"
     ],
+    "defaults": {
+      "CALL_LOG_METRIC_SECONDS": null
+    },
     "deploy": "deploy.yml"
   },
   "deploy": {
@@ -57,6 +62,15 @@
       {
         "type": "gcp.workload-identity",
         "account": "notifier-reader",
+        "project": "sustenaut",
+        "serviceaccount": "app",
+        "pool": "projects/948171295184/locations/global/workloadIdentityPools/services",
+        "granted_in": "Sustenaut/shared-infra's infra/services-identity.tf"
+      },
+      {
+        "type": "gcp.workload-identity",
+        "name": "heartbeat",
+        "account": "sustenaut-heartbeat",
         "project": "sustenaut",
         "serviceaccount": "app",
         "pool": "projects/948171295184/locations/global/workloadIdentityPools/services",

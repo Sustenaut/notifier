@@ -9,6 +9,8 @@ Its settings are the environment:
 | `NOTIFIER_SLACK_TOKEN` | the Sustenaut bot's token |
 | `NOTIFIER_STORAGE_URL` | storage's address, for what has been posted and the call log |
 | `NOTIFIER_SITE` | where signals' pages are (optional; observability.sustenaut.eu) |
+| `CALL_LOG_METRIC_SECONDS` | set, each run writes its heartbeat metric once (optional; integrations' heartbeat.py) |
+| `CALL_LOG_METRIC_CREDENTIAL_FILE` | the Google credential's file for that metric (k8s/heartbeat-credential.yaml) |
 
 It exits 1 when a post or the state's write failed, so the CronJob's history shows
 it, and 2 when a setting is missing or wrong.
@@ -100,6 +102,7 @@ def run(when: str | None, routes: routing.Routes, transport: Any,  # pragma: no 
     token_file = None if storage_token else Path(TOKEN_FILE)
     transport = transport or Network()
     sink = call_log(url, transport, storage_token, token_file)
+    beat(sink)
     caller = Caller(REPO, "notifier", transport=transport, sink=sink)
     site = os.environ.get(SITE, links.SITE)
     store = state.StorageStore(Storage(caller, state.TENANT, base_url=url, token=storage_token,
@@ -136,10 +139,16 @@ def fake_sender(args: argparse.Namespace, transport: Any, storage_token: Any) ->
     if not url:
         print(f"notifier: set {STORAGE}", file=sys.stderr)
         return 2
+
+    def make(name: str):  # noqa: ANN202 - a StorageSink
+        sink = call_log(url, transport, storage_token, None if storage_token else Path(TOKEN_FILE), sender=name)
+        # Only the steady sender is watched: the load's made-up ones leave no heartbeat.
+        if name == fake.STEADY:
+            beat(sink)
+        return sink
+
     try:
-        lines = fake.run(lambda name: call_log(url, transport, storage_token,
-                                               None if storage_token else Path(TOKEN_FILE), sender=name),
-                         REPO, args.senders, args.calls, args.minutes)
+        lines = fake.run(make, REPO, args.senders, args.calls, args.minutes)
     except ValueError as error:
         print(f"notifier: {error}", file=sys.stderr)
         return 2
@@ -161,6 +170,14 @@ def call_log(url: str, transport: Any, storage_token: Any,  # pragma: no cover -
 
     return StorageSink({REPO: DATASET}, transport=transport or Network(), token=token, base_url=url,
                        sender=sender, start=False)
+
+
+def beat(sink: Any) -> None:
+    """The run's heartbeat, if it has one (CALL_LOG_METRIC_SECONDS): once, as the run starts.
+    The library's own thread beats only in a process that stays. A beat that doesn't go is
+    said in the log, never raised."""
+    if sink.metric is not None:
+        sink.metric.beat()
 
 
 if __name__ == "__main__":  # pragma: no cover

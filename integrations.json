@@ -34,7 +34,8 @@
     {
       "plugin": "google.cloud",
       "paths": [
-        "k8s/google-credential.yaml"
+        "k8s/google-credential.yaml",
+        "k8s/heartbeat-credential.yaml"
       ],
       "mode": "required"
     },
@@ -72,6 +73,10 @@
     }
   ],
   "exclude": [
+    {
+      "path": "tests/steps/test_heartbeat.py",
+      "reason": "A fake for Google and storage that the heartbeat's scenarios run against"
+    },
     {
       "path": "tests/steps/test_notify.py",
       "reason": "Fakes for BigQuery, Slack and storage that the suite runs against"
