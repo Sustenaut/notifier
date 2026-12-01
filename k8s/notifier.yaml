@@ -3,7 +3,9 @@
 # one that overruns its two minutes is stopped. Its routes are the ConfigMap
 # notifier-settings, which deploy.yml renders from the repository's variable; its
 # Slack token is the Secret notifier-secrets, which the deploy walk puts in. It reads
-# BigQuery with no key, through Workload Identity (google-credential.yaml).
+# BigQuery with no key, through Workload Identity (google-credential.yaml), and writes its
+# heartbeat metric as another account (heartbeat-credential.yaml) once
+# CALL_LOG_METRIC_SECONDS is set.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -42,6 +44,8 @@ spec:
                   value: https://storage.sustenaut.eu
                 - name: NOTIFIER_GOOGLE_CREDENTIAL_FILE
                   value: /etc/google/credential.json
+                - name: CALL_LOG_METRIC_CREDENTIAL_FILE
+                  value: /etc/google-heartbeat/credential.json
                 - name: NOTIFIER_SLACK_TOKEN
                   valueFrom:
                     secretKeyRef:
@@ -71,6 +75,9 @@ spec:
                 - name: google-credential
                   mountPath: /etc/google
                   readOnly: true
+                - name: heartbeat-credential
+                  mountPath: /etc/google-heartbeat
+                  readOnly: true
           volumes:
             - name: storage-token
               projected:
@@ -79,6 +86,7 @@ spec:
                       audience: storage.sustenaut.eu
                       path: token
                       expirationSeconds: 600
+            # Traded for notifier-reader's token, and for sustenaut-heartbeat's.
             - name: google-token
               projected:
                 sources:
@@ -89,3 +97,6 @@ spec:
             - name: google-credential
               configMap:
                 name: google-credential
+            - name: heartbeat-credential
+              configMap:
+                name: heartbeat-credential

@@ -11,5 +11,5 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def no_notifier_settings(monkeypatch) -> None:
-    for name in [n for n in os.environ if n.startswith("NOTIFIER_")]:
+    for name in [n for n in os.environ if n.startswith(("NOTIFIER_", "CALL_LOG_"))]:
         monkeypatch.delenv(name)

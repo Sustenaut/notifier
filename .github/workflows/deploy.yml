@@ -4,14 +4,15 @@
 #
 # Where signals go is the repository variable NOTIFIER_ROUTES, which pubrules.json
 # declares and the owner's state repository keeps, so nothing here names a channel or
-# a consumer. It deploys only once DEPLOY_NOTIFIER is "on", which the deploy walk sets
+# a consumer. CALL_LOG_METRIC_SECONDS (both senders' heartbeat metric; unset or empty:
+# none) is another. It deploys only once DEPLOY_NOTIFIER is "on", which the deploy walk sets
 # once every need before it is ready.
 name: deploy
 
 on:
-  # Once CI (main.yml) has passed on a merge to main, never beside it; k8s-deploy's
+  # Once CI (ci.yml) has passed on a merge to main, never beside it; k8s-deploy's
   # ready job also waits for the integrations check on that commit.
-  workflow_run: { workflows: [main], types: [completed], branches: [main] }
+  workflow_run: { workflows: [ci], types: [completed], branches: [main] }
   workflow_dispatch:
 
 permissions:
@@ -21,10 +22,12 @@ permissions:
 
 jobs:
   deploy:
-    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@fc34f05c790732a1ea831d896e557e9f816cba50 # v0.5.0
+    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@0d69e8bc5813dd62992d47fff30a17182ba67439 # v0.11.0
     with:
       image: ghcr.io/sustenaut/notifier
       deploys: k8s notifier DEPLOY_NOTIFIER
+      # Its CI is ci.yml, where k8s-deploy's default waits for a workflow named main.
+      require: ci ?integrations
       # It starts as its own user, has its dependencies, and refuses to run without
       # its settings.
       check: |
@@ -34,5 +37,6 @@ jobs:
       render: |
         var() { jq -r --arg name "$1" '.[$name] // ""' <<<"$VARS"; }
         kustomize edit add configmap notifier-settings \
-          --from-literal="NOTIFIER_ROUTES=$(var NOTIFIER_ROUTES)"
+          --from-literal="NOTIFIER_ROUTES=$(var NOTIFIER_ROUTES)" \
+          --from-literal="CALL_LOG_METRIC_SECONDS=$(var CALL_LOG_METRIC_SECONDS)"
     secrets: inherit

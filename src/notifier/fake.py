@@ -7,7 +7,8 @@ pod loads it into `calls_notifier.status`, and observability sees a sender like 
 other. Nothing else is touched.
 
 - **One sender**, `e2e`, run every two minutes by the CronJob `fake-sender`, is the
-  steady one: observability expects it always on, so pausing the CronJob makes
+  steady one, and the only one with a heartbeat metric (cli.beat): observability expects
+  it always on, so pausing the CronJob makes
   `sender_silent` open for `notifier/e2e`, and resuming it ends the signal.
   `k8s/admin/e2e.sh` does that, and checks the notifier posts each once.
 - **Many**, for load: `--senders N` writes N senders' reports (`e2e-a`, `e2e-b`, ...),
@@ -77,9 +78,11 @@ def report(sinks: dict[str, Sink], repo: str, calls: int, now: datetime) -> int:
 
 def run(make_sink: Callable[[str], Sink], repo: str, senders: int, calls: int, minutes: int,
         clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-        sleep: Callable[[float], None] = time.sleep) -> list[str]:
+        sleep: Callable[[float], None] = time.sleep, beat: Callable[[Sink], None] = lambda sink: None) -> list[str]:
     """Every sender's report now, and again every two minutes until `minutes` have
-    passed (once, with no minutes). Returns a line for each cycle."""
+    passed (once, with no minutes). Returns a line for each cycle. After each, the steady
+    sender's sink is given to `beat`: only it is watched, so the load's made-up senders
+    leave no heartbeat."""
     sinks = {name: make_sink(name) for name in names(senders)}
     cycles = max(1, minutes * 60 // EVERY_SECONDS)
     lines = []
@@ -87,5 +90,7 @@ def run(make_sink: Callable[[str], Sink], repo: str, senders: int, calls: int, m
         if cycle:
             sleep(EVERY_SECONDS)
         written = report(sinks, repo, calls, clock())
+        if STEADY in sinks:
+            beat(sinks[STEADY])
         lines.append(f"reported {len(sinks)} sender{'s' if len(sinks) != 1 else ''}, {written} calls")
     return lines
