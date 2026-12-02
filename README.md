@@ -47,8 +47,8 @@ too, so a route added later doesn't post what happened before it.
 
 Its own calls (BigQuery, Slack and storage) go to its call log, through the integrations
 library's `StorageSink`, into storage's `calls-notifier` buffer and BigQuery's
-`calls_notifier`, as every sender's do. Listed as an always-on sender in observability's
-`OBSERVABILITY_SENDERS`, its silence is a `sender_silent` signal, though one it can't post
+`calls_notifier`, as every sender's do. Listed in release-state's SLA block, and so in
+observability's `OBSERVABILITY_SENDERS`, its silence is a `sender_silent` signal, though one it can't post
 about itself: its failed runs are in the CronJob's history.
 
 ## Routes
@@ -154,8 +154,9 @@ Some needs it only checks, and says what a person does:
   to add there.
 - **The entries in other repositories' variables**, kept in the owner's state file and set
   with `pubfleet variables --apply`: integrations' `INGEST_DATASETS` loads `notifier` into
-  `calls_notifier`, and observability's `OBSERVABILITY_SENDERS` expects `notifier/notifier`
-  and `notifier/e2e` always on. `NOTIFIER_ROUTES` must be set, with a `default` route and
+  `calls_notifier`, and release-state's SLA block gives `notifier/notifier` and `notifier/e2e`
+  their tiers, which `pubfleet variables` sets in observability's `OBSERVABILITY_SENDERS`;
+  no need here checks them. `NOTIFIER_ROUTES` must be set, with a `default` route and
   one for the subject `notifier/e2e` (for the silence test below).
 - **storage itself** (`upstream`).
 
@@ -172,8 +173,8 @@ through the same `StorageSink` every real sender writes with, into its own call 
 buffer, as `k8s:notifier/app`. So it needs no other key or dataset.
 
 - **The steady fake sender, `e2e`:** the CronJob `fake-sender` (`k8s/fake-sender.yaml`)
-  reports as it every two minutes. Observability expects it always on
-  (`OBSERVABILITY_SENDERS`), so it is a healthy sender until something pauses it.
+  reports as it every two minutes. Observability expects it on (the SLA block's
+  tier cycle, in `OBSERVABILITY_SENDERS`), so it is a healthy sender until something pauses it.
 - **The silence test**, `./with-secrets k8s/admin/e2e.sh`, about 30 minutes, since
   `sender_silent` waits 10 minutes of silence before it opens:
   1. It waits, up to 10 minutes, until the route for `notifier/e2e` is in the settings

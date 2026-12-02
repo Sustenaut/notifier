@@ -134,20 +134,6 @@
         "value": "calls_notifier"
       },
       {
-        "type": "github.variable-entry",
-        "repository": "Sustenaut/observability",
-        "variable": "OBSERVABILITY_SENDERS",
-        "path": "/notifier/notifier",
-        "value": "always"
-      },
-      {
-        "type": "github.variable-entry",
-        "repository": "Sustenaut/observability",
-        "variable": "OBSERVABILITY_SENDERS",
-        "path": "/notifier/e2e",
-        "value": "always"
-      },
-      {
         "type": "k8s.cronjob",
         "name": "notifier"
       },
