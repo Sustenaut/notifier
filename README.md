@@ -48,8 +48,8 @@ too, so a route added later doesn't post what happened before it.
 Its own calls (BigQuery, Slack and storage) go to its call log, through the integrations
 library's `StorageSink`, into storage's `calls-notifier` buffer and BigQuery's
 `calls_notifier`, as every sender's do. Listed in release-state's SLA block, and so in
-observability's `OBSERVABILITY_SENDERS`, its silence is a `sender_silent` signal, though one it can't post
-about itself: its failed runs are in the CronJob's history.
+observability's `OBSERVABILITY_SENDERS`, its silence is Cloud Monitoring's "notifier/notifier is
+silent", which pages through iLert, since a notifier that is down can't post about itself: its failed runs are in the CronJob's history.
 
 ## Routes
 
@@ -173,17 +173,20 @@ through the same `StorageSink` every real sender writes with, into its own call 
 buffer, as `k8s:notifier/app`. So it needs no other key or dataset.
 
 - **The steady fake sender, `e2e`:** the CronJob `fake-sender` (`k8s/fake-sender.yaml`)
-  reports as it every two minutes. Observability expects it on (the SLA block's
-  tier cycle, in `OBSERVABILITY_SENDERS`), so it is a healthy sender until something pauses it.
+  reports as it, and writes its heartbeat metric, every two minutes. The SLA block gives it
+  the tier cycle, so Cloud Monitoring's absence alert finds it silent 7 minutes after
+  something pauses it.
 - **The silence test**, `./with-secrets k8s/admin/e2e.sh`, about 30 minutes, since
-  `sender_silent` waits 10 minutes of silence before it opens:
+  the absence alert waits 7 minutes of silence before it opens:
   1. It waits, up to 10 minutes, until the route for `notifier/e2e` is in the settings
      the notifier runs with and the fake sender is deployed and reporting, so it can
      run straight after a change to either merges. It says what is missing, and what
      to run, if they don't arrive. Then it posts to the test channel, which checks that
      the bot is in it.
-  2. It pauses the fake sender, and waits for the notifier to post `sender_silent`'s
-     opening for `notifier/e2e`, with its page's link.
+  2. It pauses the fake sender, and waits for the notifier to post `sla_incident`'s
+     opening for `notifier/e2e`, with its page's link: the incident Cloud Monitoring
+     opens goes through BigQuery to observability's rule. `RULE=sender_silent` waits for
+     that rule's instead, while the SLA block still lets it expect senders.
   3. It resumes the sender and waits for the end.
   4. It checks that each was posted once.
 

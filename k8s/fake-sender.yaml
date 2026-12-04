@@ -1,6 +1,7 @@
 # The steady fake sender, e2e, every two minutes: one report to the notifier's call log
-# buffer, as a healthy sender's. Observability expects it always on, so suspending this
-# CronJob makes sender_silent open for notifier/e2e, and resuming it ends the signal:
+# buffer, as a healthy sender's, and its heartbeat metric. Suspending this CronJob stops
+# the heartbeat, so Cloud Monitoring opens "notifier/e2e is silent" and observability's
+# sla_incident a signal for notifier/e2e, and resuming it ends both:
 # k8s/admin/e2e.sh does that. It needs no secret: only the pod's storage token, as app
 # (k8s:notifier/app), which may write calls-notifier, and its Google token, for its
 # heartbeat metric (heartbeat-credential.yaml) once CALL_LOG_METRIC_SECONDS is set.
