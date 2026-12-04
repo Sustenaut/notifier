@@ -7,9 +7,9 @@ pod loads it into `calls_notifier.status`, and observability sees a sender like 
 other. Nothing else is touched.
 
 - **One sender**, `e2e`, run every two minutes by the CronJob `fake-sender`, is the
-  steady one, and the only one with a heartbeat metric (cli.beat): observability expects
-  it always on, so pausing the CronJob makes
-  `sender_silent` open for `notifier/e2e`, and resuming it ends the signal.
+  steady one, and the only one with a heartbeat metric (cli.beat), so pausing the CronJob
+  makes `sla_incident` open for `notifier/e2e` (Cloud Monitoring's absence alert), and
+  resuming it ends the signal.
   `k8s/admin/e2e.sh` does that, and checks the notifier posts each once.
 - **Many**, for load: `--senders N` writes N senders' reports (`e2e-a`, `e2e-b`, ...),
   each with `--calls` made-up calls to the plugin `e2e.fake`, and `--minutes`

@@ -5,12 +5,15 @@
 #   ./with-secrets k8s/admin/e2e.sh                            # the silence test
 #   ./with-secrets k8s/admin/e2e.sh load --senders 50 --minutes 10 [--calls 20]
 #
-# The silence test pauses the steady fake sender, e2e (k8s/fake-sender.yaml), which
-# observability expects always on. It checks that the notifier posts sender_silent's
-# opening for notifier/e2e once, with its page's link; then resumes the sender and
-# checks that the end is posted once. It resumes the sender however it stops. About 30
-# minutes: the rule waits 10 minutes of silence, and the evaluator, the ingest pod and the
-# notifier each run every two.
+# The silence test pauses the steady fake sender, e2e (k8s/fake-sender.yaml), whose
+# heartbeat metric then stops. Cloud Monitoring's absence alert opens an incident
+# ("notifier/e2e is silent", which goes to Slack, never iLert), and observability's
+# sla_incident turns it into a signal. It checks that the notifier posts that signal's
+# opening for notifier/e2e once, with its page's link; then resumes the sender and checks
+# that the end is posted once. It resumes the sender however it stops. About 30 minutes:
+# the alert waits 7 minutes of silence, and the evaluator and the notifier each run every
+# two. RULE names another rule's posts to wait for (sender_silent, before release-state's
+# SLA block made every sender on-demand).
 #
 # Load runs a one-off Job of N fake senders (e2e-a, e2e-b, ...), each with --calls
 # made-up calls every two minutes, for --minutes, then deletes it. Observability doesn't
@@ -26,6 +29,7 @@ set -euo pipefail
 server=${SUSTENAUT_SERVER:-sustenaut}
 repo=Sustenaut/notifier
 subject=notifier/e2e
+rule=${RULE:-sla_incident}
 k() { ssh "root@$server" "k3s kubectl -n notifier $*"; }
 
 if [[ "${1:-}" = load ]]; then
@@ -130,7 +134,7 @@ trap 'resume; rm -f "$seen"' EXIT
 collect() {
   ssh "root@$server" "for j in \$(k3s kubectl -n notifier get jobs -o name | grep '/notifier-'); do
       k3s kubectl -n notifier logs \$j 2>/dev/null | sed \"s|^|\$j\t|\"; done" \
-    | grep -F "sender_silent · \`$subject\`" >> "$seen" || true
+    | grep -F "$rule · \`$subject\`" >> "$seen" || true
   sort -u -o "$seen" "$seen"
 }
 
@@ -150,13 +154,13 @@ wait_for() {
 
 echo "1/4 pausing the fake sender e2e"
 k "patch cronjob fake-sender -p '{\"spec\":{\"suspend\":true}}'" > /dev/null
-echo "2/4 waiting for the notifier to post that $subject went silent (about 16 minutes)"
+echo "2/4 waiting for the notifier to post $rule for $subject (about 10 minutes)"
 wait_for "since" 30
 opening=$(cut -f2- "$seen" | grep -- "since" | head -1)
 echo "  $opening"
-grep -q "https://observability.sustenaut.eu/signals/sender_silent/" <<<"$opening" \
+grep -q "https://observability.sustenaut.eu/signals/$rule/" <<<"$opening" \
   || { echo "e2e: the opening has no link to the signal's page" >&2; exit 1; }
-echo "3/4 resuming the fake sender, and waiting for the end (about 8 minutes)"
+echo "3/4 resuming the fake sender, and waiting for the end (about 6 minutes)"
 resume
 wait_for "ended" 25
 echo "  $(cut -f2- "$seen" | grep -- "ended" | head -1)"
@@ -165,4 +169,4 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do collect; sleep 30; done
 opened=$(count "since") ended=$(count "ended")
 [[ "$opened" = 1 && "$ended" = 1 ]] \
   || { echo "e2e: posted $opened openings and $ended ends for $subject, not one each" >&2; exit 1; }
-echo "e2e: passed: one post when $subject went silent, with its link, and one when it reported again"
+echo "e2e: passed: one $rule post when $subject went silent, with its link, and one when it reported again"
