@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@62f85c6185f6b7232450a830581f4d94f0e46b84 # v0.13.0
+    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@cb5f99e21ea98411a02d077765c60450f894b6c7 # v0.18.0
     with:
       image: ghcr.io/sustenaut/notifier
       deploys: k8s notifier DEPLOY_NOTIFIER
