@@ -205,11 +205,11 @@ fastavro==1.13.1 \
     --hash=sha256:ffa147df1278b8a849586da1f2b520e856e78ea797edc4c974c8bb1e6b4bfd66 \
     --hash=sha256:ffa4b0b942e3aa7e66cc97a1862a2da6a3fce3dbcbd17a9b4be6ff1c33c93976
     # via pubint
-observability @ https://github.com/Sustenaut/observability/releases/download/v0.7.0/observability-0.7.0-py3-none-any.whl \
-    --hash=sha256:5410e4da4b5299a17ff03c474e190a1588b00b88908ecca6835be54254852e26
+observability @ https://github.com/Sustenaut/observability/releases/download/v0.7.1/observability-0.7.1-py3-none-any.whl \
+    --hash=sha256:3093727562a7c94e8c045576903dd829214ccef49a49154fc1bcf7adc7052b8d
     # via -r requirements.in
-pubint @ https://github.com/Sustenaut/integrations/releases/download/v0.20.0/pubint-0.20.0-py3-none-any.whl \
-    --hash=sha256:1a637bd57bcfc54c01b974d45eb78939112b709b725cb93e83b985e7e9f67d07
+pubint @ https://github.com/Sustenaut/integrations/releases/download/v0.27.4/pubint-0.27.4-py3-none-any.whl \
+    --hash=sha256:a263080426e27d20cdab5dab37c53215843b616e842d4dff94b694e82a10df4d
     # via observability
 pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy' \
     --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e \
