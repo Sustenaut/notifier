@@ -15,7 +15,7 @@ authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
 # each signal's page; its evaluator extra brings the integrations library (Caller, the
 # Slack and storage clients, and StorageSink for the call log).
 dependencies = [
-  "observability[evaluator] @ https://github.com/Sustenaut/observability/releases/download/v0.12.0/observability-0.12.0-py3-none-any.whl#sha256=d11e5e763455fc8c000158cb01d6387c61aeb2e1b126e161ab1694f0689ed268",
+  "observability[evaluator] @ https://github.com/Sustenaut/observability/releases/download/v0.12.1/observability-0.12.1-py3-none-any.whl#sha256=9c58cb719ab98b6712d8eb310e08e06d59f93200c1eea67ce7e523ae30164d6c",
 ]
 
 [project.urls]
