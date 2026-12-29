@@ -111,9 +111,9 @@ def remembers(world: dict, rule: str, subject: str, days: str, ended: str | None
     now = at("10:30")
     posted = Posted.decode(world["store"].data) if world["store"].data else Posted(started="x")
     signal = key(rule, subject, now - timedelta(days=int(days)))
-    posted.mark(signal, "open", now - timedelta(days=int(days)))
+    posted.mark(signal, "open", now - timedelta(days=int(days)), slack=True)
     if ended:
-        posted.mark(signal, "ended", now - timedelta(days=int(ended)))
+        posted.mark(signal, "ended", now - timedelta(days=int(ended)), slack=True)
     world["store"].data = posted.encode()
 
 
@@ -185,6 +185,20 @@ def not_saved(world: dict) -> None:
 @then(parsers.parse('the run failed for "{what}"'))
 def failed(world: dict, what: str) -> None:
     assert any(why.startswith(what) for why in world["outcome"].failed), world["outcome"].failed
+
+
+@given(parsers.parse('an older version posted the start of "{rule}" for "{subject}" since {clock}'))
+def older(world: dict, rule: str, subject: str, clock: str) -> None:
+    world["store"].data = json.dumps({"started": "x", "signals": {
+        key(rule, subject, at(clock)): {"open": at(clock).isoformat()}}}).encode()
+
+
+@then("it says of each whether Slack was told:")
+def says_told(world: dict, datatable) -> None:
+    told = {"told": True, "not told": False, "": None}
+    signals = {" ".join(json.loads(k)[:2]): v for k, v in Posted.decode(world["store"].data).signals.items()}
+    assert {name: (found["slack"].get("open"), found["slack"].get("ended")) for name, found in signals.items()} == {
+        name: (told[start], told[end]) for name, start, end in datatable[1:]}
 
 
 @then(parsers.parse('it remembers only "{listed}"'))

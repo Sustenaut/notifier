@@ -43,7 +43,7 @@ class FakeStorage:
 def remembering(listed: str) -> Posted:
     rule, subject = listed.split()
     posted = Posted(started=NOW.isoformat())
-    posted.mark(key(rule, subject, NOW), "open", NOW)
+    posted.mark(key(rule, subject, NOW), "open", NOW, slack=True)
     return posted
 
 

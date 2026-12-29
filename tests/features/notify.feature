@@ -89,6 +89,38 @@ Feature: Posting each signal once when it opens and once when it ends
     Then the run failed for "the first message"
     And what was posted is saved
 
+  Scenario: It keeps whether Slack was told, and not only that it has dealt with it
+    Given the notifier has run before
+    And the open signal "drops" "warning" for "example/app" since 10:20
+    And the signal "drops" "warning" for "example/db" from 10:21 to 10:25
+    And the open signal "cold_start_share" "info" for "example/app" since 10:20
+    When the notifier runs at 10:30
+    Then it says of each whether Slack was told:
+      | signal                       | start    | end  |
+      | drops example/app            | told     |      |
+      | drops example/db             | told     | told |
+      | cold_start_share example/app | not told |      |
+
+  Scenario: What the first run finds was not told to Slack, but its end is
+    Given the open signal "drops" "warning" for "example/app" since 10:20
+    When the notifier runs at 10:30
+    Then it says of each whether Slack was told:
+      | signal            | start    | end |
+      | drops example/app | not told |     |
+    Given the signal "drops" "warning" for "example/app" ends at 10:34
+    When the notifier runs at 10:36
+    Then it says of each whether Slack was told:
+      | signal            | start    | end  |
+      | drops example/app | not told | told |
+
+  Scenario: What an older version remembered is not claimed either way
+    Given an older version posted the start of "drops" for "example/app" since 10:20
+    And the signal "drops" "warning" for "example/app" from 10:20 to 10:25
+    When the notifier runs at 10:30
+    Then it says of each whether Slack was told:
+      | signal            | start | end  |
+      | drops example/app |       | told |
+
   Scenario: What it remembers is pruned: an ended signal after a week, any after 30 days
     Given the notifier remembers "drops" for "example/app" from 10 days ago, ended 8 days ago
     And the notifier remembers "drops" for "example/web" from 10 days ago, ended 6 days ago
