@@ -88,9 +88,9 @@ def run(query: Callable[[str], list[dict[str, Any]]], post: Callable[[str, str],
     if posted is None:
         posted = Posted(started=now.isoformat())
         for signal in found:
-            posted.mark(signal.key, "open", now)
+            posted.mark(signal.key, "open", now, slack=False)
             if signal.ended_at is not None:
-                posted.mark(signal.key, "ended", now)
+                posted.mark(signal.key, "ended", now, slack=False)
         out.seeded = True
         if routes.default is not None:
             text = messages.started(sum(1 for s in found if s.ended_at is None))
@@ -115,7 +115,7 @@ def run(query: Callable[[str], list[dict[str, Any]]], post: Callable[[str, str],
             continue
         # A signal no route posts is remembered too, so a route added later doesn't
         # post what happened before it.
-        mark(posted, signal, what, now)
+        mark(posted, signal, what, now, slack=False)
         changed = True
     for (rule_id, channel, what), group in groups.items():
         if len(group) == 1:
@@ -131,7 +131,7 @@ def run(query: Callable[[str], list[dict[str, Any]]], post: Callable[[str, str],
             continue
         out.posted.append((channel, text))
         for signal in group:
-            mark(posted, signal, what, now)
+            mark(posted, signal, what, now, slack=True)
         changed = True
     before = len(posted.signals)
     posted.prune(now)
@@ -141,7 +141,7 @@ def run(query: Callable[[str], list[dict[str, Any]]], post: Callable[[str, str],
     return out
 
 
-def mark(posted: Posted, signal: Signal, what: str, now: datetime) -> None:
-    """Remember what was posted for the signal: both its start and its end, for "both"."""
+def mark(posted: Posted, signal: Signal, what: str, now: datetime, *, slack: bool) -> None:
+    """Remember the signal, and whether it was posted: both its start and its end, for "both"."""
     for done in (("open", "ended") if what == "both" else (what,)):
-        posted.mark(signal.key, done, now)
+        posted.mark(signal.key, done, now, slack=slack)

@@ -6,6 +6,14 @@ moves the head to it, with If-Match on the hash it read. Two runs can't both mov
 it, and the CronJob runs one at a time anyway. Posting comes before the move, so a
 run that dies between the two posts its messages again next time: a signal may be
 posted twice, never left out.
+
+Observability's page reads it too, to say whether Slack was told of a signal:
+
+    {"started": TIME, "signals": {"[RULE, SUBJECT, STARTED_AT]":
+        {"open": TIME, "ended": TIME, "slack": {"open": true, "ended": false}}}}
+
+"slack" says which of the two were posted, and which only remembered: found by the first
+run, or for no route. Without it for one of them, an older version wrote it and it isn't known.
 """
 
 from __future__ import annotations
@@ -13,7 +21,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Protocol
+from typing import Any, Protocol
 
 TENANT = "notifier"
 HEAD = "posted"
@@ -28,20 +36,22 @@ def key(rule_id: str, subject: str, started_at: datetime) -> str:
 
 @dataclass
 class Posted:
-    """Each signal's key, and what has been posted for it: "open" when its start was,
-    "ended" when its end was (or both together), with when."""
+    """Each signal's key, and what has been dealt with for it: "open" when its start was,
+    "ended" when its end was (or both together), with when, and in "slack" whether each was posted."""
 
-    signals: dict[str, dict[str, str]] = field(default_factory=dict)
+    signals: dict[str, dict[str, Any]] = field(default_factory=dict)
     started: str = ""  # when the first run seeded it
 
     def has(self, signal_key: str, what: str) -> bool:
         return what in self.signals.get(signal_key, {})
 
-    def mark(self, signal_key: str, what: str, at: datetime) -> None:
-        self.signals.setdefault(signal_key, {})[what] = at.isoformat()
+    def mark(self, signal_key: str, what: str, at: datetime, *, slack: bool) -> None:
+        signal = self.signals.setdefault(signal_key, {})
+        signal[what] = at.isoformat()
+        signal.setdefault("slack", {})[what] = slack
 
     def prune(self, now: datetime) -> None:
-        def kept(signal_key: str, done: dict[str, str]) -> bool:
+        def kept(signal_key: str, done: dict[str, Any]) -> bool:
             started = datetime.fromisoformat(json.loads(signal_key)[2])
             if now - started > KEEP_ANY:
                 return False

@@ -31,7 +31,9 @@ Every two minutes a CronJob on the shared k3s server runs `notifier run`:
 3. **It remembers** what it posted: a small JSON file in storage's private `notifier`
    tenant, named by the head `posted`. A run that posts something uploads a new file
    and moves the head to it with `If-Match` on the hash it read, so two runs can't
-   both win. Signals that ended are forgotten after 7 days, and any after 30.
+   both win. Signals that ended are forgotten after 7 days, and any after 30. For each start
+   and end it says whether Slack was told or it was only remembered, which observability's
+   page shows (`src/notifier/state.py`).
 
 A post Slack refuses isn't remembered, so the next run tries it again, and the run
 exits 1. A grouped post that fails is remembered for none of its signals, so the next
