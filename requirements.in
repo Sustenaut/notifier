@@ -1,3 +1,3 @@
 # What the image installs: the notifier's dependencies, hash-locked into
 # requirements.lock (pip-compile --generate-hashes requirements.in).
-observability[evaluator] @ https://github.com/Sustenaut/observability/releases/download/v0.12.1/observability-0.12.1-py3-none-any.whl#sha256=9c58cb719ab98b6712d8eb310e08e06d59f93200c1eea67ce7e523ae30164d6c
+observability[evaluator] @ https://github.com/Sustenaut/observability/releases/download/v0.13.0/observability-0.13.0-py3-none-any.whl#sha256=42fb6699bafdcf94caf707f824634906687cbb8de8fac67012981301cf2ab8e0
