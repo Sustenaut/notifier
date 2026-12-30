@@ -62,8 +62,8 @@
     "providers": [
       {
         "distribution": "pubdeploy",
-        "wheel": "https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.6/pubdeploy-0.20.6-py3-none-any.whl",
-        "sha256": "f8ab0267c8f0f17356e44bd6e0a43a7db222caf886b255408a5616ba91840156"
+        "wheel": "https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.7/pubdeploy-0.20.7-py3-none-any.whl",
+        "sha256": "fa9f1a8954b724e0c8141ebced6f53ce67aafc44575473458423f659b4a46f8d"
       },
       {
         "distribution": "pubsec",
