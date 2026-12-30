@@ -14,6 +14,9 @@ on:
   # ready job also waits for the integrations check on that commit.
   workflow_run: { workflows: [ci], types: [completed], branches: [main] }
   workflow_dispatch:
+    inputs:
+      commit: { description: "Go back to this commit (all 40 characters), which ran before. Merges are not deployed from then on.", type: string, default: '' }
+      end_hold: { description: Deploy main again after going back, type: boolean, default: false }
 
 permissions:
   actions: read
@@ -23,12 +26,14 @@ permissions:
 
 jobs:
   deploy:
-    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@c3fda54cf7dd712e0ea9b0f4d9ac612f7a0a7360 # v0.20.7
+    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@05396575e24d9b3ef67a08635c22cf5584ab945c # v0.21.0
     with:
       image: ghcr.io/sustenaut/notifier
       deploys: k8s notifier DEPLOY_NOTIFIER
       # Its CI is ci.yml, where k8s-deploy's default waits for a workflow named main.
       require: ci ?integrations
+      commit: ${{ inputs.commit || '' }}
+      end-hold: ${{ inputs.end_hold || false }}
       # It starts as its own user, has its dependencies, and refuses to run without
       # its settings.
       check: |
