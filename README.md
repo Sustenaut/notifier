@@ -118,6 +118,11 @@ is wrong (not a number, or no readable credential file) stops the run with exit 
 `k8s-deploy.yml`, once `DEPLOY_NOTIFIER` is `on`. The routes and
 `CALL_LOG_METRIC_SECONDS` become the ConfigMap `notifier-settings`.
 
+To go back to a version that ran before, start `deploy.yml` by hand with `commit`, all 40
+characters of it. Its image is kept, so nothing is built. The versions there are to go back
+to are the [deployments](https://github.com/Sustenaut/notifier/deployments/main) that succeeded. From
+then on merges are not deployed, until someone starts `deploy.yml` with `end_hold`.
+
 What it needs elsewhere: shared-infra's `notifier-reader` and `sustenaut-heartbeat`
 accounts and `calls_notifier` dataset (`infra/notifier.tf`, `infra/call_log.tf`), storage's `notifier` and
 `calls-notifier` tenants, and its entries in other repositories' variables. pubrules.json's
