@@ -1,0 +1,31 @@
+# Scans the image the notifier runs and those kept for going back, builds again each one that
+# has a hole with a fix, and deploys the patched image of the version that runs, by deploy.yml.
+# If that fails, the earlier image is put back. pubdeploy's README has the rest ("Images
+# patched every night").
+#
+# Started by hand until release-state's fleet-runs.json has it for every night. It has no
+# schedule here, since GitHub starts one hours late.
+name: patch
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+  contents: read
+  deployments: read
+  packages: write
+
+jobs:
+  patch:
+    uses: Sustenaut/pubdeploy/.github/workflows/k8s-patch.yml@9b2ea2db89db245d5da0624a7c321d14d1a7925a # v0.23.2
+    with:
+      image: ghcr.io/sustenaut/notifier
+      deploys: k8s notifier DEPLOY_NOTIFIER
+      workflow: deploy.yml
+      # It starts as its own user, has its dependencies, and refuses to run without
+      # its settings.
+      check: |
+        docker run --rm "$IMAGE" sh -c 'test "$(id -u)" = 1000'
+        docker run --rm "$IMAGE" python -c 'import integrations.clients.slack, integrations.storage_sink, observability.links, observability.bigquery, notifier.notify'
+        test "$(docker run --rm "$IMAGE" notifier run >/dev/null 2>&1; echo $?)" = 2

@@ -1,0 +1,23 @@
+# Builds the notifier's image on each push to main, beside CI, and checks it, so that deploy.yml
+# only has to take it. It deploys nothing. It gives the same image and check as deploy.yml
+# (`pubrules sync --check` says where they differ).
+name: image
+
+on:
+  push: { branches: [main] }
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: Sustenaut/pubdeploy/.github/workflows/k8s-image.yml@9b2ea2db89db245d5da0624a7c321d14d1a7925a # v0.23.2
+    with:
+      image: ghcr.io/sustenaut/notifier
+      # It starts as its own user, has its dependencies, and refuses to run without
+      # its settings.
+      check: |
+        docker run --rm "$IMAGE" sh -c 'test "$(id -u)" = 1000'
+        docker run --rm "$IMAGE" python -c 'import integrations.clients.slack, integrations.storage_sink, observability.links, observability.bigquery, notifier.notify'
+        test "$(docker run --rm "$IMAGE" notifier run >/dev/null 2>&1; echo $?)" = 2
