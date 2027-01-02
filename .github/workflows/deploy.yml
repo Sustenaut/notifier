@@ -1,4 +1,5 @@
-# Builds the notifier's image once CI passes on a merge to main, and sends k8s/ to the shared k3s
+# Takes the notifier's image that image.yml built (or builds it, where that failed) once CI
+# passes on a merge to main, and sends k8s/ to the shared k3s
 # server over SSH and the tailnet, with pubrules's k8s-deploy.yml (pubrules's README,
 # "Deploying a service to k3s"), where the deploy key can only run sustenaut-deploy.
 #
@@ -16,6 +17,8 @@ on:
   workflow_dispatch:
     inputs:
       commit: { description: "Go back to this commit (all 40 characters), which ran before. Merges are not deployed from then on.", type: string, default: '' }
+      digest: { description: "With commit: which image of it, as sha256:..., where it has more than one", type: string, default: '' }
+      patch: { description: "Only patch.yml sets it: the digest is a patched image of what runs now", type: boolean, default: false }
       end_hold: { description: Deploy main again after going back, type: boolean, default: false }
 
 permissions:
@@ -26,13 +29,15 @@ permissions:
 
 jobs:
   deploy:
-    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@ae8f7ed2b532b84c888ea83b48b54af7feab0f0f # v0.23.1
+    uses: Sustenaut/pubdeploy/.github/workflows/k8s-deploy.yml@9b2ea2db89db245d5da0624a7c321d14d1a7925a # v0.23.2
     with:
       image: ghcr.io/sustenaut/notifier
       deploys: k8s notifier DEPLOY_NOTIFIER
       # Its CI is ci.yml, where k8s-deploy's default waits for a workflow named main.
       require: ci ?integrations
       commit: ${{ inputs.commit || '' }}
+      digest: ${{ inputs.digest || '' }}
+      patch: ${{ inputs.patch || false }}
       end-hold: ${{ inputs.end_hold || false }}
       # It starts as its own user, has its dependencies, and refuses to run without
       # its settings.

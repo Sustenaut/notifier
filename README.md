@@ -113,15 +113,21 @@ is wrong (not a number, or no readable credential file) stops the run with exit 
 
 ## Deploying
 
-`.github/workflows/deploy.yml` builds the image (`Dockerfile`, from the hash-locked
-`requirements.lock`) on each merge to main and applies `k8s/` with pubrules's
-`k8s-deploy.yml`, once `DEPLOY_NOTIFIER` is `on`. The routes and
+On each merge to main, `.github/workflows/image.yml` builds the image (`Dockerfile`, from the
+hash-locked `requirements.lock`) while CI runs, and then `deploy.yml` takes it and applies
+`k8s/` with pubdeploy's `k8s-deploy.yml`, once `DEPLOY_NOTIFIER` is `on`. The routes and
 `CALL_LOG_METRIC_SECONDS` become the ConfigMap `notifier-settings`.
 
 To go back to a version that ran before, start `deploy.yml` by hand with `commit`, all 40
 characters of it. Its image is kept, so nothing is built. The versions there are to go back
 to are the [deployments](https://github.com/Sustenaut/notifier/deployments/main) that succeeded. From
 then on merges are not deployed, until someone starts `deploy.yml` with `end_hold`.
+
+`.github/workflows/patch.yml` scans the image that runs and those kept for going back. One
+with a hole that has a fix is built again from the same commit on today's base, and the
+version that runs is deployed by that image. If this fails, the earlier image is put back.
+It is started by hand for now. A version then has two images: `commit` alone goes back to the
+one that ran last, and `digest` with it picks one.
 
 What it needs elsewhere: shared-infra's `notifier-reader` and `sustenaut-heartbeat`
 accounts and `calls_notifier` dataset (`infra/notifier.tf`, `infra/call_log.tf`), storage's `notifier` and
